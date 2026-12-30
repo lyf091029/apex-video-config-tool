@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build_tmp/
+build/
+dist/
+*.spec
+*.exe
+*.bak_*
+_test_backup/
+apex_ui_debug.log

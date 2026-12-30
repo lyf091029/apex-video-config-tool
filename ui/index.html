@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>APEX 画质配置工具</title>
+<style>
+:root {
+  --primary: #6750a4;
+  --on-primary: #fff;
+  --primary-container: #eaddff;
+  --on-primary-container: #21005d;
+  --secondary-container: #e8def8;
+  --on-secondary-container: #1d192b;
+  --tertiary-container: #ffd8e4;
+  --on-tertiary-container: #31111d;
+  --surface: #fef7ff;
+  --surface-dim: #ded8e1;
+  --surface-container-lowest: #fff;
+  --surface-container-low: #f7f2fa;
+  --surface-container: #f3edf7;
+  --surface-container-high: #ece6f0;
+  --surface-container-highest: #e6e0e9;
+  --on-surface: #1d1b20;
+  --on-surface-variant: #49454f;
+  --outline: #79747e;
+  --outline-variant: #cac4d0;
+  --error: #b3261e;
+  --success: #146c2e;
+  --success-container: #d7f3dd;
+  --shadow: 0 1px 2px rgba(29,27,32,.08), 0 4px 12px rgba(29,27,32,.05);
+  --shadow-lg: 0 8px 28px rgba(29,27,32,.14);
+  --radius-xl: 28px;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+body.dark {
+  --primary: #d0bcff;
+  --on-primary: #381e72;
+  --primary-container: #4f378b;
+  --on-primary-container: #eaddff;
+  --secondary-container: #4a4458;
+  --on-secondary-container: #e8def8;
+  --tertiary-container: #633b48;
+  --on-tertiary-container: #ffd8e4;
+  --surface: #141218;
+  --surface-dim: #141218;
+  --surface-container-lowest: #0f0d13;
+  --surface-container-low: #1d1b20;
+  --surface-container: #211f26;
+  --surface-container-high: #2b2930;
+  --surface-container-highest: #36343b;
+  --on-surface: #e6e0e9;
+  --on-surface-variant: #cac4d0;
+  --outline: #938f99;
+  --outline-variant: #49454f;
+  --error: #f2b8b5;
+  --success: #86efac;
+  --success-container: #1b3a26;
+  --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.22);
+  --shadow-lg: 0 8px 28px rgba(0,0,0,.45);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--surface);
+  color: var(--on-surface);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  transition: background .25s, color .25s;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--outline-variant); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.app { display: flex; height: 100vh; }
+
+/* Navigation rail */
+.rail {
+  width: 88px; flex-shrink: 0;
+  background: var(--surface-container-low);
+  border-right: 1px solid color-mix(in srgb, var(--outline-variant) 45%, transparent);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 20px 8px; gap: 10px;
+}
+.brand {
+  width: 52px; height: 52px; border-radius: 18px;
+  background: linear-gradient(145deg, #7a5cc4, #4f378b);
+  display: grid; place-items: center; margin-bottom: 22px;
+  box-shadow: 0 6px 16px rgba(103,80,164,.32);
+}
+.brand svg { width: 30px; height: 30px; }
+.nav-btn {
+  width: 72px; padding: 10px 4px 8px; border: 0; border-radius: 18px;
+  background: transparent; color: var(--on-surface-variant);
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font: 500 11px/1.2 var(--font); transition: background .18s, color .18s, transform .15s;
+}
+.nav-btn svg { width: 22px; height: 22px; }
+.nav-btn:hover { background: color-mix(in srgb, var(--on-surface) 6%, transparent); }
+.nav-btn.active { background: var(--secondary-container); color: var(--on-secondary-container); }
+.nav-btn:active { transform: scale(.96); }
+.rail-spacer { flex: 1; }
+.icon-btn {
+  width: 42px; height: 42px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--on-surface-variant);
+  display: grid; place-items: center; cursor: pointer; transition: background .18s;
+}
+.icon-btn:hover { background: color-mix(in srgb, var(--on-surface) 7%, transparent); }
+.icon-btn svg { width: 21px; height: 21px; }
+
+/* Main */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: 16px;
+  padding: 0 30px; border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
+}
+.topbar h1 { font-size: 20px; font-weight: 650; letter-spacing: .2px; }
+.subtitle { font-size: 12px; color: var(--on-surface-variant); margin-top: 2px; }
+.topbar .spacer { flex: 1; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--surface-container-high); color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.chip.drive { background: var(--primary-container); color: var(--on-primary-container); }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.warn { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+
+.content { flex: 1; overflow-y: auto; padding: 26px 30px 108px; }
+.page { display: none; animation: fade .22s ease; }
+.page.active { display: block; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.section-title { display: flex; align-items: center; gap: 10px; margin: 26px 0 14px; }
+.section-title:first-child { margin-top: 0; }
+.section-title h2 { font-size: 15px; font-weight: 650; letter-spacing: .3px; }
+.section-title .line { flex: 1; height: 1px; background: color-mix(in srgb, var(--outline-variant) 55%, transparent); }
+.section-title .hint { font-size: 12px; color: var(--on-surface-variant); }
+
+.card {
+  background: var(--surface-container-low);
+  border-radius: var(--radius-xl);
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
+}
+
+/* Hero */
+.hero {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--primary-container) 72%, var(--surface-container-low)), var(--surface-container-low) 72%);
+  position: relative; overflow: hidden;
+}
+.hero::after {
+  content: ""; position: absolute; right: -42px; top: -46px;
+  width: 190px; height: 190px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--primary) 26%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.hero-top { display: flex; align-items: flex-start; gap: 18px; position: relative; z-index: 1; }
+.drive-badge {
+  width: 62px; height: 62px; border-radius: 20px; flex-shrink: 0;
+  background: var(--primary); color: var(--on-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 25px; font-weight: 750; letter-spacing: -.5px;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 32%, transparent);
+}
+.hero-info { flex: 1; min-width: 0; }
+.hero-label { font-size: 12px; font-weight: 600; color: var(--on-primary-container); opacity: .85; letter-spacing: .5px; }
+.hero-title { font-size: 19px; font-weight: 700; margin: 4px 0 8px; }
+.path-box {
+  font: 500 12px/1.5 "Cascadia Mono", "Consolas", monospace;
+  background: color-mix(in srgb, var(--surface-container-lowest) 72%, transparent);
+  padding: 8px 12px; border-radius: 10px; word-break: break-all;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
+}
+.hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.meta-pill {
+  background: color-mix(in srgb, var(--surface-container-lowest) 70%, transparent);
+  border-radius: 12px; padding: 9px 13px; font-size: 12px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.meta-pill span:first-child { color: var(--on-surface-variant); font-size: 11px; }
+.meta-pill strong { font-weight: 650; font-variant-numeric: tabular-nums; }
+.hero-actions { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.note {
+  margin-top: 14px; padding: 10px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--secondary-container) 60%, transparent);
+  color: var(--on-surface-variant); font-size: 12px; line-height: 1.55;
+}
+.note b { color: var(--on-surface); }
+
+/* Buttons */
+.btn {
+  border: 0; border-radius: 999px; padding: 10px 20px;
+  font: 600 13px/1 var(--font); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: filter .16s, transform .12s, background .16s, box-shadow .16s;
+  white-space: nowrap;
+}
+.btn svg { width: 17px; height: 17px; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--primary); color: var(--on-primary); box-shadow: 0 3px 10px color-mix(in srgb, var(--primary) 28%, transparent); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn-tonal:hover { filter: brightness(.97); }
+.btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--outline); }
+.btn-outline:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.btn-sm { padding: 7px 14px; font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+
+/* Presets */
+.preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.preset {
+  background: var(--surface-container-low);
+  border: 2px solid transparent; border-radius: var(--radius-lg);
+  padding: 18px 20px; cursor: pointer; text-align: left;
+  box-shadow: var(--shadow); position: relative; overflow: hidden;
+  transition: border-color .18s, transform .16s, background .18s, box-shadow .18s;
+  color: var(--on-surface); font-family: var(--font);
+}
+.preset:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.preset.selected { border-color: var(--primary); background: color-mix(in srgb, var(--primary-container) 35%, var(--surface-container-low)); }
+.preset-head { display: flex; align-items: center; gap: 12px; }
+.preset-icon {
+  width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex-shrink: 0;
+}
+.preset-icon svg { width: 21px; height: 21px; }
+.preset[data-accent="primary"] .preset-icon { background: var(--primary-container); color: var(--on-primary-container); }
+.preset[data-accent="secondary"] .preset-icon { background: var(--secondary-container); color: var(--on-secondary-container); }
+.preset[data-accent="tertiary"] .preset-icon { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+.preset-name { font-size: 15px; font-weight: 700; }
+.preset-tag { font-size: 11px; color: var(--on-primary-container); background: var(--primary-container); padding: 3px 9px; border-radius: 999px; font-weight: 600; margin-left: auto; }
+body.dark .preset-tag { color: var(--on-primary); background: color-mix(in srgb, var(--primary) 30%, transparent); }
+.preset-desc { font-size: 12px; color: var(--on-surface-variant); margin-top: 12px; line-height: 1.6; min-height: 38px; }
+.bars { display: flex; gap: 16px; margin-top: 14px; }
+.bar-item { flex: 1; }
+.bar-label { font-size: 10px; color: var(--on-surface-variant); display: flex; justify-content: space-between; margin-bottom: 5px; }
+.bar-track { height: 5px; border-radius: 4px; background: var(--surface-container-highest); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; background: var(--primary); }
+.preset-check {
+  position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--primary); color: var(--on-primary); display: none; place-items: center;
+}
+.preset.selected .preset-check { display: grid; }
+.preset-check svg { width: 14px; height: 14px; }
+
+/* Quick options */
+.opt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; }
+.opt-row { display: flex; flex-direction: column; gap: 7px; }
+.opt-label { font-size: 12px; font-weight: 650; color: var(--on-surface-variant); }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button {
+  border: 1px solid var(--outline-variant); background: transparent; color: var(--on-surface-variant);
+  border-radius: 999px; padding: 7px 13px; font: 600 12px var(--font); cursor: pointer;
+  transition: all .15s;
+}
+.seg button:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.seg button.on { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+body.dark .seg button.on { background: var(--primary); color: var(--on-primary); }
+.inline-inputs { display: flex; align-items: center; gap: 8px; }
+input[type="number"], input[type="text"], select {
+  background: var(--surface-container-high); color: var(--on-surface);
+  border: 1px solid var(--outline-variant); border-radius: 10px;
+  padding: 8px 11px; font: 500 13px var(--font); outline: none; min-width: 0;
+}
+input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent); }
+.times { color: var(--on-surface-variant); font-weight: 600; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); }
+.switch-row:last-child { border-bottom: 0; }
+.switch-row .t { font-size: 13px; font-weight: 600; }
+.switch-row .d { font-size: 11px; color: var(--on-surface-variant); margin-top: 3px; }
+.switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; inset: 0; background: var(--surface-container-highest); border: 1px solid var(--outline); border-radius: 999px; cursor: pointer; transition: .2s; }
+.slider::before { content: ""; position: absolute; width: 16px; height: 16px; left: 4px; top: 4px; background: var(--outline); border-radius: 50%; transition: .2s; }
+.switch input:checked + .slider { background: var(--primary); border-color: var(--primary); }
+.switch input:checked + .slider::before { transform: translateX(20px); background: var(--on-primary); }
+
+/* Sticky action bar */
+.actionbar {
+  position: fixed; left: 88px; right: 0; bottom: 0; z-index: 20;
+  background: color-mix(in srgb, var(--surface-container-low) 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid color-mix(in srgb, var(--outline-variant) 45%, transparent);
+  padding: 14px 30px; display: flex; align-items: center; gap: 12px;
+}
+.actionbar .summary { flex: 1; font-size: 12px; color: var(--on-surface-variant); }
+.actionbar .summary b { color: var(--on-surface); }
+.diff-count {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px;
+  padding: 0 7px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container);
+  font-size: 11px; font-weight: 700; margin-left: 6px;
+}
+
+/* Fine tune */
+.toolbar-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.cat-tabs button {
+  border: 0; background: var(--surface-container-high); color: var(--on-surface-variant);
+  border-radius: 999px; padding: 8px 15px; font: 600 12px var(--font); cursor: pointer;
+}
+.cat-tabs button.on { background: var(--secondary-container); color: var(--on-secondary-container); }
+.search { margin-left: auto; width: 230px; }
+.tune-list { display: flex; flex-direction: column; gap: 8px; }
+.tune-row {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface-container-low); border-radius: 16px; padding: 13px 16px;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
+  transition: border-color .15s, background .15s;
+}
+.tune-row.modified { border-color: var(--primary); background: color-mix(in srgb, var(--primary-container) 18%, var(--surface-container-low)); }
+.tune-info { flex: 1; min-width: 0; }
+.tune-name { font-size: 13px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+.tune-key { font: 11px Consolas, monospace; color: var(--outline); }
+.tune-hint { font-size: 11px; color: var(--on-surface-variant); margin-top: 3px; }
+.mod-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); display: none; }
+.tune-row.modified .mod-dot { display: inline-block; }
+.tune-ctrl { width: 190px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
+.tune-ctrl select, .tune-ctrl input { width: 100%; }
+.tune-reset { border: 0; background: transparent; color: var(--primary); cursor: pointer; font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 8px; opacity: 0; }
+.tune-row.modified .tune-reset { opacity: 1; }
+.tune-reset:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+
+/* Files page */
+.folder-list { display: flex; flex-direction: column; gap: 8px; }
+.folder-item { display: flex; align-items: center; gap: 10px; font-size: 12px; padding: 8px 12px; border-radius: 12px; background: var(--surface-container); }
+.folder-item code { font: 12px Consolas, monospace; }
+.folder-item span { color: var(--on-surface-variant); margin-left: auto; font-size: 11px; }
+.config-item {
+  display: flex; align-items: center; gap: 14px; padding: 15px 16px;
+  border-radius: 18px; background: var(--surface-container-low);
+  border: 2px solid transparent; margin-bottom: 10px;
+}
+.config-item.active { border-color: var(--primary); }
+.config-drive {
+  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+  background: var(--surface-container-highest); font-weight: 750; font-size: 16px; flex-shrink: 0;
+}
+.config-item.active .config-drive { background: var(--primary); color: var(--on-primary); }
+.config-body { flex: 1; min-width: 0; }
+.config-path { font: 12px Consolas, monospace; word-break: break-all; font-weight: 600; }
+.config-sub { font-size: 11px; color: var(--on-surface-variant); margin-top: 5px; display: flex; gap: 14px; flex-wrap: wrap; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--primary-container); color: var(--on-primary-container); }
+.badge.muted { background: var(--surface-container-highest); color: var(--on-surface-variant); }
+.backup-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; background: var(--surface-container-low); margin-bottom: 8px; }
+.backup-row .name { font: 12px Consolas, monospace; flex: 1; word-break: break-all; }
+.empty { text-align: center; color: var(--on-surface-variant); font-size: 13px; padding: 26px 0; }
+
+/* Dialog & snackbar */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.42); backdrop-filter: blur(2px);
+  display: none; align-items: center; justify-content: center; z-index: 40; padding: 24px;
+}
+.overlay.show { display: flex; }
+.dialog {
+  width: min(620px, 100%); max-height: 82vh; display: flex; flex-direction: column;
+  background: var(--surface-container-low); border-radius: 28px; box-shadow: var(--shadow-lg);
+  padding: 26px 28px; animation: pop .2s ease;
+}
+@keyframes pop { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: scale(1); } }
+.dialog h3 { font-size: 19px; font-weight: 700; }
+.dialog .msg { font-size: 13px; color: var(--on-surface-variant); margin-top: 8px; line-height: 1.6; }
+.diff-box { margin-top: 16px; overflow-y: auto; border-radius: 14px; background: var(--surface-container); padding: 6px 0; max-height: 300px; }
+.diff-line { display: flex; gap: 8px; align-items: center; padding: 7px 14px; font: 11px Consolas, monospace; border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); }
+.diff-line:last-child { border-bottom: 0; }
+.diff-line .k { flex: 1; color: var(--on-surface-variant); }
+.diff-line .old { color: var(--error); text-decoration: line-through; }
+.diff-line .arr { color: var(--outline); }
+.diff-line .new { color: var(--primary); font-weight: 700; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.snackbar {
+  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(20px);
+  background: var(--surface-container-highest); color: var(--on-surface);
+  padding: 12px 18px; border-radius: 14px; font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow-lg); z-index: 60; opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; display: flex; align-items: center; gap: 10px;
+  max-width: 80vw;
+}
+.snackbar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.snackbar.err { background: var(--error); color: #fff; }
+body.dark .snackbar.err { color: #2b0b09; }
+.snackbar svg { width: 18px; height: 18px; flex-shrink: 0; }
+.loading { display: grid; place-items: center; height: 100%; color: var(--on-surface-variant); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand" title="APEX 画质配置工具">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M16 3L29 27H22.2L16 15.2L9.8 27H3L16 3Z" fill="white"/><path d="M11.3 22H20.7L18.4 26H13.6L11.3 22Z" fill="#FFD8E4"/></svg>
+    </div>
+    <button class="nav-btn active" data-page="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
+      快速配置
+    </button>
+    <button class="nav-btn" data-page="tune">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="var(--surface-container-low)"/><circle cx="15" cy="12" r="2" fill="var(--surface-container-low)"/><circle cx="10" cy="17" r="2" fill="var(--surface-container-low)"/></svg>
+      精细调校
+    </button>
+    <button class="nav-btn" data-page="files">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 11h18"/></svg>
+      路径与备份
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="icon-btn" id="themeBtn" title="切换深浅色">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+    </button>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1>APEX 画质配置工具</h1>
+        <div class="subtitle">跨盘自动定位 · 预设与精细调校 · 写入前自动备份</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="chip drive" id="driveChip"><span class="dot"></span>检测中</div>
+      <div class="chip" id="processChip" style="display:none"><span class="dot"></span>Apex 运行中</div>
+    </header>
+
+    <div class="content" id="content">
+      <div class="loading" id="loading">正在定位 Apex 配置文件…</div>
+
+      <!-- HOME -->
+      <section class="page" id="page-home">
+        <div class="section-title"><h2>当前生效配置</h2><div class="line"></div><span class="hint" id="detectSource"></span></div>
+        <div class="card hero">
+          <div class="hero-top">
+            <div class="drive-badge" id="heroDrive">?</div>
+            <div class="hero-info">
+              <div class="hero-label">ACTIVE VIDEOCONFIG</div>
+              <div class="hero-title" id="heroTitle">正在读取…</div>
+              <div class="path-box" id="heroPath">—</div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-tonal btn-sm" id="openFolderBtn">打开目录</button>
+              <button class="btn btn-outline btn-sm" id="quickBackupBtn">立即备份</button>
+            </div>
+          </div>
+          <div class="hero-meta" id="heroMeta"></div>
+          <div class="note" id="heroNote"></div>
+        </div>
+
+        <div class="section-title"><h2>一键画质预设</h2><div class="line"></div><span class="hint">选择后可在下方微调，确认再写入</span></div>
+        <div class="preset-grid" id="presetGrid"></div>
+
+        <div class="section-title"><h2>常用快捷选项</h2><div class="line"></div></div>
+        <div class="card">
+          <div class="opt-grid">
+            <div class="opt-row">
+              <div class="opt-label">渲染分辨率</div>
+              <div class="seg" id="resSeg">
+                <button data-w="1280" data-h="720">1280×720</button>
+                <button data-w="1920" data-h="1080">1920×1080</button>
+                <button data-w="2560" data-h="1440">2560×1440</button>
+                <button data-w="custom">自定义</button>
+              </div>
+              <div class="inline-inputs" id="customRes" style="display:none; margin-top:4px">
+                <input type="number" id="resW" placeholder="宽" min="640" max="7680" style="width:96px" />
+                <span class="times">×</span>
+                <input type="number" id="resH" placeholder="高" min="480" max="4320" style="width:96px" />
+              </div>
+            </div>
+            <div class="opt-row">
+              <div class="opt-label">显示模式</div>
+              <div class="seg" id="displaySeg">
+                <button data-mode="fullscreen">全屏</button>
+                <button data-mode="borderless">无边框窗口</button>
+                <button data-mode="windowed">窗口</button>
+              </div>
+            </div>
+            <div class="opt-row">
+              <div class="opt-label">垂直同步 (V-Sync)</div>
+              <div class="seg" id="vsyncSeg">
+                <button data-v="0">关闭</button>
+                <button data-v="1">双重缓冲</button>
+                <button data-v="2">三重缓冲</button>
+              </div>
+            </div>
+            <div class="opt-row">
+              <div class="opt-label">自适应分辨率 (动态降分辨率保帧)</div>
+              <div class="seg" id="dvsSeg">
+                <button data-v="0">关闭</button>
+                <button data-v="1">开启</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:18px; display:grid; grid-template-columns:1fr 1fr; gap:0 24px">
+            <label class="switch-row">
+              <div><div class="t">同步应用到全部已发现的副本</div><div class="d">应用成功后会询问是否将文件设为只读</div></div>
+              <span class="switch"><input type="checkbox" id="swAll" /><span class="slider"></span></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- TUNE -->
+      <section class="page" id="page-tune">
+        <div class="section-title"><h2>逐项精细调校</h2><div class="line"></div><span class="hint" id="tuneHint"></span></div>
+        <div class="toolbar-row">
+          <div class="cat-tabs" id="catTabs"></div>
+          <input type="text" class="search" id="tuneSearch" placeholder="搜索设置项或 key…" />
+        </div>
+        <div class="tune-list" id="tuneList"></div>
+      </section>
+
+      <!-- FILES -->
+      <section class="page" id="page-files">
+        <div class="section-title"><h2>Saved Games 已知文件夹</h2><div class="line"></div><span class="hint">决定配置文件落在哪个盘</span></div>
+        <div class="card"><div class="folder-list" id="folderList"></div></div>
+        <div class="section-title"><h2>已发现的配置文件</h2><div class="line"></div><span class="hint">按游戏实际写入时间判定生效副本</span></div>
+        <div id="configList"></div>
+        <div class="section-title"><h2>备份与恢复</h2><div class="line"></div>
+          <button class="btn btn-outline btn-sm" id="backupBtn">立即备份当前配置</button>
+        </div>
+        <div id="backupList"></div>
+      </section>
+    </div>
+
+    <div class="actionbar">
+      <div class="summary" id="barSummary">选择预设后即可预览变更</div>
+      <button class="btn btn-tonal" id="previewBtn">预览变更</button>
+      <button class="btn btn-primary" id="applyBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+        应用配置
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="dialog">
+    <h3 id="dlgTitle">确认应用</h3>
+    <div class="msg" id="dlgMsg"></div>
+    <div class="diff-box" id="dlgDiff"></div>
+    <div class="dialog-actions">
+      <button class="btn btn-tonal" id="dlgCancel">取消</button>
+      <button class="btn btn-primary" id="dlgOk">确认写入</button>
+    </div>
+  </div>
+</div>
+
+<div class="snackbar" id="snackbar"></div>
+
+<script src="mock_state.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const ICONS = {
+  speed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 14l4-4"/><path d="M4.5 17a9 9 0 1 1 15 0"/><path d="M12 14l-2-5"/></svg>',
+  balance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 8h14"/><path d="M7 8l-3 6h6L7 8Z"/><path d="M17 8l-3 6h6l-3-6Z"/></svg>',
+  low: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 18l5-6 4 4 7-9"/><path d="M4 20h16"/></svg>',
+  high: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3 1.2-6.5L2.5 8.9 9.1 8 12 2Z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg>'
+};
+const PRESET_BARS = {
+  competitive: { quality: 62, fps: 96 },
+  balanced: { quality: 48, fps: 84 },
+  low: { quality: 22, fps: 100 },
+  high: { quality: 98, fps: 46 }
+};
+const PRESET_ICONS = { competitive: ICONS.speed, balanced: ICONS.balance, low: ICONS.low, high: ICONS.high };
+
+let state = null;
+let selectedPreset = "competitive";
+let quick = { width: null, height: null, resolutionMode: "keep", display: "keep", vsync: "keep", dvs: "keep" };
+let tuneOverrides = {};
+let tuneCategory = "显示与画面";
+
+function api() { return window.pywebview.api; }
+
+function toast(msg, isErr = false) {
+  const el = $("#snackbar");
+  el.className = "snackbar show" + (isErr ? " err" : "");
+  el.innerHTML = (isErr ? ICONS.info : ICONS.check) + "<span>" + esc(msg) + "</span>";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 3600);
+}
+
+function dialog({ title, msg, changes, okText = "确认写入", onOk }) {
+  $("#dlgTitle").textContent = title;
+  $("#dlgMsg").textContent = msg;
+  const box = $("#dlgDiff");
+  if (changes && changes.length) {
+    box.innerHTML = changes.map(c =>
+      `<div class="diff-line"><span class="k">${esc(c.key.replace("setting.", ""))}</span><span class="old">${esc(c.old)}</span><span class="arr">→</span><span class="new">${esc(c.new)}</span></div>`
+    ).join("");
+  } else {
+    box.innerHTML = '<div class="empty">没有需要变更的项目</div>';
+  }
+  $("#dlgOk").textContent = okText;
+  $("#overlay").classList.add("show");
+  const close = () => $("#overlay").classList.remove("show");
+  $("#dlgCancel").onclick = close;
+  $("#dlgOk").onclick = async () => {
+    close();
+    await onOk();
+  };
+}
+
+function desiredValues() {
+  const vals = {};
+  if (selectedPreset && state.presets[selectedPreset]) Object.assign(vals, state.presets[selectedPreset]);
+  if (quick.width) { vals["setting.defaultres"] = String(quick.width); vals["setting.last_display_width"] = String(quick.width); }
+  if (quick.height) { vals["setting.defaultresheight"] = String(quick.height); vals["setting.last_display_height"] = String(quick.height); }
+  if (quick.display === "fullscreen") { vals["setting.fullscreen"] = "1"; vals["setting.nowindowborder"] = "1"; }
+  if (quick.display === "borderless") { vals["setting.fullscreen"] = "0"; vals["setting.nowindowborder"] = "1"; }
+  if (quick.display === "windowed") { vals["setting.fullscreen"] = "0"; vals["setting.nowindowborder"] = "0"; }
+  if (quick.vsync !== "keep") { vals["setting.mat_vsync_mode"] = quick.vsync; vals["setting.mat_backbuffer_count"] = quick.vsync === "2" ? "2" : "1"; }
+  if (quick.dvs !== "keep") vals["setting.dvs_enable"] = quick.dvs;
+  Object.assign(vals, tuneOverrides);
+  return vals;
+}
+
+function calcChanges(vals) {
+  return Object.entries(vals)
+    .filter(([k, v]) => String(state.values[k] ?? "(缺失)") !== String(v))
+    .map(([k, v]) => ({ key: k, old: String(state.values[k] ?? "(缺失)"), new: String(v) }))
+    .sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function updateBar() {
+  const changes = calcChanges(desiredValues());
+  const targets = $("#swAll").checked ? state.configs.length : 1;
+  $("#barSummary").innerHTML = `目标：<b>${esc(state.configs.length ? (state.activePath.split("\\")[0]) : "无")}</b> · 预计变更 <span class="diff-count">${changes.length}</span> 项` + (targets > 1 ? ` · 同步写入 <b>${targets}</b> 份配置` : "");
+  $("#applyBtn").disabled = changes.length === 0 || !state.activePath;
+  $("#previewBtn").disabled = changes.length === 0 || !state.activePath;
+}
+
+function renderHero() {
+  const cfg = state.configs.find(c => c.path === state.activePath) || state.configs[0];
+  if (!cfg) {
+    $("#heroTitle").textContent = "未找到配置文件";
+    $("#heroPath").textContent = "请先启动一次 Apex Legends 生成配置文件";
+    $("#heroNote").textContent = "启动游戏后回到本工具点击任意导航刷新即可。";
+    return;
+  }
+  $("#heroDrive").textContent = cfg.drive;
+  $("#heroTitle").textContent = `${cfg.drive} 盘 · Respawn / Apex / local`;
+  $("#heroPath").textContent = cfg.path;
+  $("#driveChip").innerHTML = `<span class="dot"></span>生效配置在 ${cfg.drive} 盘`;
+  $("#detectSource").textContent = state.savedGamesFolders.length ? "由 Windows 注册表自动定位" : "";
+  $("#heroMeta").innerHTML = [
+    ["videoconfig.txt 修改", cfg.videoConfigTime],
+    ["settings.cfg 修改（游戏写入）", cfg.settingsCfgTime],
+    ["文件属性", cfg.readOnly ? "只读保护" : "可写"],
+    ["已发现副本", state.configs.length + " 份"]
+  ].map(([k, v]) => `<div class="meta-pill"><span>${k}</span><strong>${esc(v)}</strong></div>`).join("");
+
+  const reg = state.savedGamesFolders.find(x => x.path.toLowerCase().startsWith(cfg.drive.toLowerCase()));
+  $("#heroNote").innerHTML = reg
+    ? `已通过注册表 <b>FOLDERID_SavedGames</b> 解析到 <b>${esc(reg.path)}</b>（${esc(reg.source)}），游戏存档与画质配置随该目录落在 <b>${cfg.drive} 盘</b>；按 <b>settings.cfg / psoCache.pso</b> 的最新写入时间选出当前生效副本。`
+    : `按 settings.cfg / psoCache.pso 的最新写入时间选出 <b>${cfg.drive} 盘</b> 的生效副本。`;
+
+  if (state.apexRunning) {
+    $("#processChip").style.display = "inline-flex";
+    $("#processChip").classList.add("warn");
+    $("#processChip").innerHTML = '<span class="dot"></span>Apex 运行中（请先退出）';
+  }
+}
+
+function renderPresets() {
+  $("#presetGrid").innerHTML = state.presetMeta.map(p => {
+    const bars = PRESET_BARS[p.id];
+    return `<button class="preset ${p.id === selectedPreset ? "selected" : ""}" data-preset="${p.id}" data-accent="${p.accent}">
+      <div class="preset-check">${ICONS.check}</div>
+      <div class="preset-head">
+        <div class="preset-icon">${PRESET_ICONS[p.id]}</div>
+        <div class="preset-name">${p.name}</div>
+        <div class="preset-tag">${p.tag}</div>
+      </div>
+      <div class="preset-desc">${p.desc}</div>
+      <div class="bars">
+        <div class="bar-item"><div class="bar-label"><span>画面表现</span><span>${bars.quality}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${bars.quality}%"></div></div></div>
+        <div class="bar-item"><div class="bar-label"><span>帧数倾向</span><span>${bars.fps}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${bars.fps}%"></div></div></div>
+      </div>
+    </button>`;
+  }).join("");
+  $$(".preset").forEach(el => el.onclick = () => {
+    selectedPreset = el.dataset.preset;
+    tuneOverrides = {};
+    renderPresets(); renderTune(); updateBar();
+  });
+}
+
+function bindQuickSegs() {
+  $$("#resSeg button").forEach(btn => {
+    const on = btn.dataset.w === "custom" ? quick.resolutionMode === "custom" : String(quick.width) === btn.dataset.w;
+    btn.classList.toggle("on", on);
+    btn.onclick = () => {
+      if (btn.dataset.w === "custom") {
+        quick.resolutionMode = "custom";
+        $("#customRes").style.display = "flex";
+        quick.width = Number($("#resW").value) || null;
+        quick.height = Number($("#resH").value) || null;
+      } else {
+        quick.resolutionMode = "preset";
+        $("#customRes").style.display = "none";
+        quick.width = Number(btn.dataset.w);
+        quick.height = Number(btn.dataset.h);
+        $("#resW").value = quick.width;
+        $("#resH").value = quick.height;
+      }
+      bindQuickSegs(); updateBar();
+    };
+  });
+  [["#displaySeg", "mode", "display"], ["#vsyncSeg", "v", "vsync"], ["#dvsSeg", "v", "dvs"]].forEach(([sel, attr, key]) => {
+    $$(sel + " button").forEach(btn => {
+      btn.classList.toggle("on", quick[key] === btn.dataset[attr]);
+      btn.onclick = () => {
+        const v = btn.dataset[attr];
+        quick[key] = quick[key] === v ? "keep" : v;
+        bindQuickSegs(); updateBar();
+      };
+    });
+  });
+}
+
+function renderTune() {
+  const cats = [...new Set(state.settingDefs.map(d => d.group))];
+  $("#catTabs").innerHTML = cats.map(c => `<button class="${c === tuneCategory ? "on" : ""}" data-cat="${c}">${c}</button>`).join("");
+  $$("#catTabs button").forEach(b => b.onclick = () => { tuneCategory = b.dataset.cat; renderTune(); });
+  const q = $("#tuneSearch").value.trim().toLowerCase();
+  const desired = desiredValues();
+  const rows = state.settingDefs.filter(d => d.group === tuneCategory && (!q || d.label.toLowerCase().includes(q) || d.key.toLowerCase().includes(q)));
+  $("#tuneHint").textContent = `共 ${state.settingDefs.length} 项可调 · 当前修改 ${Object.keys(tuneOverrides).length} 项`;
+  $("#tuneList").innerHTML = rows.map(d => {
+    const cur = state.values[d.key] ?? "";
+    const val = String(tuneOverrides[d.key] ?? cur);
+    const mod = tuneOverrides[d.key] !== undefined && String(tuneOverrides[d.key]) !== cur;
+    let ctrl;
+    if (d.type === "select") {
+      ctrl = `<select data-key="${d.key}">${d.options.map(([v, t]) => `<option value="${v}" ${v === val ? "selected" : ""}>${t}</option>`).join("")}${!d.options.some(([v]) => v === val) ? `<option value="${val}" selected>${val} (自定义)</option>` : ""}</select>`;
+    } else {
+      ctrl = `<input type="number" data-key="${d.key}" value="${esc(val)}" min="${d.min ?? ""}" max="${d.max ?? ""}" step="${d.step ?? 1}" />`;
+    }
+    return `<div class="tune-row ${mod ? "modified" : ""}">
+      <div class="tune-info"><div class="tune-name"><span class="mod-dot"></span>${d.label} <span class="tune-key">${d.key.replace("setting.", "")}</span></div><div class="tune-hint">${d.hint}</div></div>
+      <div class="tune-ctrl">${ctrl}<button class="tune-reset" data-reset="${d.key}">还原</button></div>
+    </div>`;
+  }).join("") || '<div class="empty">没有匹配的设置项</div>';
+
+  $$("#tuneList [data-key]").forEach(el => {
+    el.onchange = () => {
+      const k = el.dataset.key;
+      const v = el.value;
+      if (v === (state.values[k] ?? "")) delete tuneOverrides[k];
+      else tuneOverrides[k] = v;
+      renderTune(); updateBar();
+    };
+  });
+  $$("#tuneList [data-reset]").forEach(b => b.onclick = () => {
+    delete tuneOverrides[b.dataset.reset];
+    renderTune(); updateBar();
+  });
+}
+
+function renderFiles() {
+  $("#folderList").innerHTML = state.savedGamesFolders.map(f =>
+    `<div class="folder-item"><code>${esc(f.path)}</code><span>${esc(f.source)}</span></div>`
+  ).join("") || '<div class="empty">未检测到 Saved Games 重定向</div>';
+
+  $("#configList").innerHTML = state.configs.map(c =>
+    `<div class="config-item ${c.isActive ? "active" : ""}">
+      <div class="config-drive">${c.drive}</div>
+      <div class="config-body">
+        <div class="config-path">${esc(c.path)}</div>
+        <div class="config-sub">
+          <span>videoconfig: ${c.videoConfigTime}</span>
+          <span>settings.cfg: ${c.settingsCfgTime}</span>
+          ${c.isActive ? '<span class="badge">当前生效</span>' : '<span class="badge muted">旧副本</span>'}
+          ${c.readOnly ? '<span class="badge muted">只读</span>' : ""}
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" data-open="${esc(c.path)}">打开</button>
+    </div>`
+  ).join("") || '<div class="empty">未找到配置文件</div>';
+  $$("[data-open]").forEach(b => b.onclick = () => api().open_folder(b.dataset.open));
+
+  $("#backupList").innerHTML = state.backups.map(b =>
+    `<div class="backup-row">
+      <div class="name">${esc(b.name)}</div>
+      <span class="badge muted">${esc(b.time)}</span>
+      <button class="btn btn-tonal btn-sm" data-restore="${esc(b.path)}">恢复此备份</button>
+    </div>`
+  ).join("") || '<div class="empty">还没有备份，应用设置时会自动创建</div>';
+  $$("[data-restore]").forEach(b => b.onclick = () => {
+    const bp = b.dataset.restore;
+    dialog({
+      title: "恢复备份",
+      msg: "将用所选备份覆盖当前生效的 videoconfig.txt，恢复前会再自动生成一份当前配置的备份。",
+      changes: [],
+      okText: "确认恢复",
+      onOk: async () => {
+        const cur = await api().create_backup(state.activePath);
+        const r = await api().restore_backup({ backup: bp, target: state.activePath });
+        if (r.ok) { toast("已恢复备份：" + bp.split("\\").pop()); await refresh(); }
+        else toast(r.error, true);
+      }
+    });
+  });
+}
+
+async function refresh() {
+  const keepPage = $(".page.active")?.id || "page-home";
+  state = await api().get_state();
+  if (!state.ok) { toast(state.error, true); return; }
+  $("#loading").style.display = "none";
+  $$(".page").forEach(p => p.classList.remove("active"));
+  $("#" + keepPage).classList.add("active");
+  const nav = $$(".nav-btn").find(b => "page-" + b.dataset.page === keepPage);
+  if (nav) { $$(".nav-btn").forEach(b => b.classList.remove("active")); nav.classList.add("active"); }
+  renderHero(); renderPresets(); bindQuickSegs(); renderTune(); renderFiles(); updateBar();
+}
+
+async function doApply(changes) {
+  const allPaths = state.configs.map(c => c.path);
+  const appliedPaths = $("#swAll").checked ? allPaths : [state.activePath];
+  const payload = {
+    preset: null,
+    values: desiredValues(),
+    width: quick.width,
+    height: quick.height,
+    readOnly: null,
+    applyAll: $("#swAll").checked,
+    allPaths
+  };
+  const r = await api().apply(payload);
+  if (r.ok) {
+    toast(`已应用 ${r.totalChanges} 项设置，并自动备份`);
+    tuneOverrides = {};
+    await refresh();
+    const currentlyRo = state.configs.find(c => c.path === state.activePath)?.readOnly;
+    dialog({
+      title: "是否更改文件属性为只读？",
+      msg: currentlyRo
+        ? "配置已应用成功。当前文件为只读属性，是否保持只读？"
+        : "配置已应用成功。是否将配置文件设为只读，防止游戏退出时覆盖？",
+      changes: [],
+      okText: currentlyRo ? "保持只读" : "设为只读",
+      onOk: async () => {
+        const res = await api().set_read_only_state({ paths: appliedPaths, readOnly: true });
+        if (res.ok) { toast("已设为只读"); await refresh(); }
+        else toast(res.error, true);
+      }
+    });
+  } else {
+    toast(r.error, true);
+  }
+}
+
+function showConfirm() {
+  const changes = calcChanges(desiredValues());
+  const targets = $("#swAll").checked ? state.configs.length : 1;
+  if (!changes.length) { toast("没有需要变更的项目"); return; }
+  dialog({
+    title: "确认应用画质配置",
+    msg: `将写入 ${targets} 份 videoconfig.txt，共 ${changes.length} 项变更。写入前会自动生成时间戳备份，可随时在「路径与备份」中恢复。`,
+    changes,
+    okText: "确认写入",
+    onOk: () => doApply(changes)
+  });
+}
+
+function init() {
+  if (localStorage.getItem("apex-theme") === "dark") document.body.classList.add("dark");
+  $("#themeBtn").onclick = () => {
+    document.body.classList.toggle("dark");
+    localStorage.setItem("apex-theme", document.body.classList.contains("dark") ? "dark" : "light");
+  };
+  $$(".nav-btn").forEach(b => b.onclick = () => {
+    $$(".nav-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    $$(".page").forEach(p => p.classList.remove("active"));
+    $("#page-" + b.dataset.page).classList.add("active");
+  });
+  $("#resW").onchange = $("#resH").onchange = () => {
+    quick.width = Number($("#resW").value) || null;
+    quick.height = Number($("#resH").value) || null;
+    updateBar();
+  };
+  $("#tuneSearch").oninput = renderTune;
+  $("#swAll").onchange = updateBar;
+  $("#previewBtn").onclick = () => {
+    const changes = calcChanges(desiredValues());
+    dialog({ title: "变更预览", msg: "以下是本次即将写入的配置项（尚未应用）：", changes, okText: "知道了", onOk: async () => {} });
+  };
+  $("#applyBtn").onclick = showConfirm;
+  $("#openFolderBtn").onclick = () => api().open_folder(state.activePath);
+  $("#quickBackupBtn").onclick = $("#backupBtn").onclick = async () => {
+    const r = await api().create_backup(state.activePath);
+    if (r.ok) { toast("备份已创建：" + r.backup.split("\\").pop()); await refresh(); }
+    else toast(r.error, true);
+  };
+}
+
+let booted = false;
+window.addEventListener("error", e => {
+  document.title = "APEX 配置工具 · 错误: " + e.message;
+  if (window.pywebview?.api?.report) window.pywebview.api.report("JS ERROR: " + e.message + " @ " + e.filename + ":" + e.lineno);
+});
+async function boot() {
+  if (booted) return;
+  booted = true;
+  if (window.pywebview?.api?.report) window.pywebview.api.report("boot start");
+  init();
+  await refresh();
+  if (window.pywebview?.api?.report) window.pywebview.api.report("boot done, active=" + (state && state.activePath));
+}
+
+window.addEventListener("pywebviewready", boot);
+setTimeout(() => { if (!booted && window.pywebview && window.pywebview.api) boot(); }, 1200);
+
+// Standalone browser preview (no writes): uses a snapshot of real detected state
+window.addEventListener("DOMContentLoaded", () => {
+  if (!window.pywebview || !window.pywebview.api) {
+    const M = window.__MOCK_STATE__;
+    if (!M) { $("#loading").textContent = "请通过 exe 启动以加载实时配置"; return; }
+    const noop = { ok: true };
+    window.pywebview = { api: {
+      get_state: async () => M,
+      preview: async () => ({ ok: true, changes: [] }),
+      apply: async () => ({ ok: false, error: "预览模式不可写入配置，请运行 exe" }),
+      create_backup: async () => noop,
+      restore_backup: async () => ({ ok: false, error: "预览模式不可恢复备份" }),
+      open_folder: async () => ({ ok: false, error: "预览模式不可打开目录" }),
+      select_target: async () => noop,
+      set_read_only_state: async () => ({ ok: false, error: "预览模式不可修改文件属性" })
+    }};
+    boot();
+  }
+});
+</script>
+</body>
+</html>
