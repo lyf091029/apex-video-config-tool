@@ -2,6 +2,8 @@
 
 [简体中文](#简体中文) · [English](#english)
 
+**宣传片 / Promo Video (38s, 1080p)**：[在线观看或下载 MP4](https://github.com/lyf091029/apex-video-config-tool/releases/download/v1.0.0/APEX-Video-Config-Tool-Promo.mp4)
+
 一款面向 Windows 的 Apex Legends `videoconfig.txt` 图形化管理工具：自动跨盘定位真正生效的配置文件，提供一键预设与逐项精细调校，写入前自动备份，应用后询问是否将文件设为只读。
 
 A Windows GUI/CLI utility for Apex Legends `videoconfig.txt`: it automatically locates the **active** config across drives (Windows "Saved Games" can be relocated), offers one-click presets plus 35 fine-grained settings, backs up before every write, and asks whether to set the file read-only after applying.
